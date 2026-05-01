@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Customer Churn Prediction Dashboard</title>
+  <meta name="description" content="AI-powered customer churn prediction dashboard with ML models and interactive analytics"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <!-- Link to the separated CSS file -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<header>
+  <h1>⚡ Customer Churn Prediction Dashboard</h1>
+  <div class="header-badge">🟢 ML Model Active</div>
+</header>
+
+<div class="container">
+
+  <!-- ── KPI Row ── -->
+  <div class="section-title">📊 Dataset Overview</div>
+  <div class="kpi-grid">
+    <div class="kpi-card purple">
+      <div class="kpi-icon">👥</div>
+      <div class="kpi-label">Total Customers</div>
+      <div class="kpi-value">{{ stats.total | default('—') }}</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-icon">⚠️</div>
+      <div class="kpi-label">Churned</div>
+      <div class="kpi-value">{{ stats.churned | default('—') }}</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-icon">✅</div>
+      <div class="kpi-label">Retained</div>
+      <div class="kpi-value">{{ stats.retained | default('—') }}</div>
+    </div>
+    <div class="kpi-card yellow">
+      <div class="kpi-icon">📉</div>
+      <div class="kpi-label">Churn Rate</div>
+      <div class="kpi-value">{{ stats.churn_rate | default('—') }}%</div>
+    </div>
+    <div class="kpi-card cyan">
+      <div class="kpi-icon">📅</div>
+      <div class="kpi-label">Avg Tenure</div>
+      <div class="kpi-value">{{ stats.avg_tenure | default('—') }}m</div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-icon">💵</div>
+      <div class="kpi-label">Avg Monthly</div>
+      <div class="kpi-value">${{ stats.avg_monthly | default('—') }}</div>
+    </div>
+  </div>
+
+  {% if meta %}
+  <!-- ── Best Model KPI ── -->
+  <div class="section-title">🏆 Best Model Performance</div>
+  <div class="kpi-grid">
+    <div class="kpi-card purple">
+      <div class="kpi-icon">🤖</div>
+      <div class="kpi-label">Best Model</div>
+      <div class="kpi-value" style="font-size:1.2rem;">{{ meta.best_model }}</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-icon">🎯</div>
+      <div class="kpi-label">ROC-AUC</div>
+      <div class="kpi-value">{{ (meta.roc_auc * 100) | round(1) }}%</div>
+    </div>
+    <div class="kpi-card cyan">
+      <div class="kpi-icon">⚖️</div>
+      <div class="kpi-label">F1 Score</div>
+      <div class="kpi-value">{{ (meta.f1 * 100) | round(1) }}%</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ── Model Results Table ── -->
+  {% if results %}
+  <div class="section-title">📋 Model Comparison Table</div>
+  <table class="results-table">
+    <thead>
+      <tr>
+        <th>Model</th>
+        <th>Accuracy</th>
+        <th>Precision</th>
+        <th>Recall</th>
+        <th>F1 Score</th>
+        <th>ROC-AUC</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in results %}
+      <tr>
+        <td>
+          {{ row.model }}
+          {% if row.model == meta.best_model %}<span class="best-badge">BEST</span>{% endif %}
+        </td>
+        <td>
+          <div style="margin-bottom:4px;">{{ (row.accuracy*100)|round(1) }}%</div>
+          <div class="prob-bar-wrap" style="width:80px;">
+            <div class="metric-bar" style="width:{{ (row.accuracy*100)|round(1) }}%"></div>
+          </div>
+        </td>
+        <td>{{ (row.precision*100)|round(1) }}%</td>
+        <td>{{ (row.recall*100)|round(1) }}%</td>
+        <td>{{ (row.f1*100)|round(1) }}%</td>
+        <td style="color:var(--cyan);font-weight:700;">{{ (row.roc_auc*100)|round(1) }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <!-- ── EDA Plots ── -->
+  {% if plots %}
+  <div class="section-title">📈 Exploratory Data Analysis</div>
+  <div class="img-grid">
+    {% for plot in plots %}
+    <div class="img-card">
+      <img src="data:image/png;base64,{{ plot.b64 }}" alt="{{ plot.title }}" loading="lazy"/>
+      <div class="img-caption">{{ plot.title }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- ── Predictor ── -->
+  <div class="section-title">🔮 Live Churn Predictor</div>
+  <div class="predict-section">
+    <p style="color:var(--muted);font-size:.9rem;margin-bottom:1.5rem;">
+      Enter customer details below to get an instant churn prediction powered by the trained ML model.
+    </p>
+    <form id="predict-form">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Age</label>
+          <input type="number" id="age" value="34" min="18" max="80" required/>
+        </div>
+        <div class="form-group">
+          <label>Gender</label>
+          <select id="gender">
+            <option>Male</option><option>Female</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Senior Citizen</label>
+          <select id="senior_citizen">
+            <option value="0">No</option><option value="1">Yes</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tenure (months)</label>
+          <input type="number" id="tenure" value="3" min="1" max="72" required/>
+        </div>
+        <div class="form-group">
+          <label>Contract Type</label>
+          <select id="contract">
+            <option>Month-to-month</option>
+            <option>One year</option>
+            <option>Two year</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Payment Method</label>
+          <select id="payment_method">
+            <option>Electronic check</option>
+            <option>Mailed check</option>
+            <option>Bank transfer</option>
+            <option>Credit card</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Paperless Billing</label>
+          <select id="paperless_billing">
+            <option>Yes</option><option>No</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Internet Service</label>
+          <select id="internet_service">
+            <option>Fiber optic</option>
+            <option>DSL</option>
+            <option>No</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Online Security</label>
+          <select id="online_security">
+            <option>No</option><option>Yes</option>
+            <option>No internet service</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tech Support</label>
+          <select id="tech_support">
+            <option>No</option><option>Yes</option>
+            <option>No internet service</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Monthly Charges ($)</label>
+          <input type="number" id="monthly_charges" value="95.75" step="0.01" required/>
+        </div>
+        <div class="form-group">
+          <label>Total Charges ($)</label>
+          <input type="number" id="total_charges" value="287.25" step="0.01" required/>
+        </div>
+      </div>
+      <button type="submit" class="predict-btn">⚡ Predict Churn Now</button>
+    </form>
+
+    <div id="result-box">
+      <div class="result-label" id="result-label"></div>
+      <div id="result-details"></div>
+      <div class="prob-bar-wrap">
+        <div class="prob-bar" id="prob-bar"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<footer>
+  Built with ❤️ by <span>Student ML Portfolio Project</span> •
+  Customer Churn Prediction Model • Python + XGBoost + Flask
+</footer>
+
+<!-- Link to the separated JS file -->
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+</html>
