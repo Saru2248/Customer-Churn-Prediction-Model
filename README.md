@@ -137,8 +137,8 @@ python main.py
 
 **Sarthak Dhumal**
 
-* GitHub: https://github.com/YOUR_USERNAME
-* LinkedIn: https://linkedin.com/in/YOUR_PROFILE
+* GitHub: https://github.com/Saru2248
+* LinkedIn: https://www.linkedin.com/in/sarthak-dhumal-07555a211/
 
 ---
 
